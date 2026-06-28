@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0E1310" />
+<title>GymSess</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234ADE80' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6.5 6.5l11 11'/%3E%3Cpath d='M5 8L8 5l2 2-3 3-2-2z'/%3E%3Cpath d='M16 19l3-3-2-2-3 3 2 2z'/%3E%3C/svg%3E" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script type="module">
+  // supabase-js is published as an ES module — must be loaded with type="module"
+  // and a real `import`, not a plain <script src>. Bridged to window.supabase
+  // so the rest of the app (a classic, pre-compiled script) can use it.
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+  window.supabase = { createClient };
+</script>
+<style>
+  html, body, #root { margin:0; padding:0; background:#0E1310; min-height:100vh; }
+  #boot-error { display:none; font-family: -apple-system, system-ui, sans-serif; color:#EDF2EC; background:#0E1310; min-height:100vh; padding:32px 24px; box-sizing:border-box; }
+  #boot-error.show { display:block; }
+  #boot-error h1 { color:#4ADE80; font-size:18px; margin:0 0 10px; }
+  #boot-error pre { background:#171D19; border:1px solid #2A332C; border-radius:10px; padding:14px; font-size:12px; overflow-x:auto; white-space:pre-wrap; word-break:break-word; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="boot-error">
+  <h1>GymSess couldn't start</h1>
+  <p>Something failed to load before the app could render. Most often this means one of the CDN scripts (React, Supabase, Tailwind) was blocked — check your internet connection, disable any ad/script blockers for this page, and reload. Details below:</p>
+  <pre id="boot-error-detail"></pre>
+</div>
+<script>
+  window.addEventListener('error', function (e) {
+    var el = document.getElementById('boot-error');
+    var detail = document.getElementById('boot-error-detail');
+    if (el && detail && !document.getElementById('root').hasChildNodes()) {
+      detail.textContent = (e.message || 'Unknown error') + '\n' + (e.filename ? (e.filename + ':' + e.lineno) : '');
+      el.className = 'show';
+    }
+  });
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var root = document.getElementById('root');
+      var el = document.getElementById('boot-error');
+      var detail = document.getElementById('boot-error-detail');
+      if (root && !root.hasChildNodes() && el && el.className !== 'show') {
+        detail.textContent = 'No script error was caught, but nothing rendered. Check the browser console for details.';
+        el.className = 'show';
+      }
+    }, 6000);
+  });
+</script>
+<script>
+const { useState, useEffect, useMemo, useRef } = React;
+const Icon = (paths, viewBox = "0 0 24 24") => ({ size = 24, color, style = {}, className }) => React.createElement(
+  "svg",
+  { width: size, height: size, viewBox, fill: "none", stroke: color || "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", style: { color, ...style }, className },
+  paths.map((d, i) => React.createElement("path", { key: i, d }))
+);
+const Flame = Icon(["M12 2c1 4-4 5-4 9a4 4 0 008 0c0-1.5-.5-2.5-1-3.5.7 2-1 3.5-2 3.5-1.5 0-2-1.3-1-3C13 6 12 4 12 2z"]);
+const Plus = Icon(["M12 5v14", "M5 12h14"]);
+const Check = Icon(["M20 6L9 17l-5-5"]);
+const X = Icon(["M18 6L6 18", "M6 6l12 12"]);
+const ChevronRight = Icon(["M9 18l6-6-6-6"]);
+const ChevronLeft = Icon(["M15 18l-6-6 6-6"]);
+const SettingsIcon = Icon(["M12 15a3 3 0 100-6 3 3 0 000 6z", "M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09c0 .69.4 1.32 1 1.51a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.3.55.85.95 1.51 1H21a2 2 0 110 4h-.09c-.69 0-1.32.4-1.51 1z"]);
+const Trash2 = Icon(["M3 6h18", "M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2", "M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6h14z", "M10 11v6", "M14 11v6"]);
+const Pencil = Icon(["M17 3a2.85 2.83 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"]);
+const Award = Icon(["M12 15a6 6 0 100-12 6 6 0 000 12z", "M8.5 13.5L7 22l5-3 5 3-1.5-8.5"]);
+const HomeIcon = Icon(["M3 11l9-8 9 8", "M5 10v10h14V10"]);
+const HistoryIcon = Icon(["M12 21a9 9 0 100-18 9 9 0 000 18z", "M12 7v5l3.5 3.5"]);
+const LineChartIcon = Icon(["M4 19V9", "M11 19V4", "M18 19v-7"]);
+const Dumbbell = Icon(["M6.5 6.5l11 11", "M5 8L8 5l2 2-3 3-2-2z", "M16 19l3-3-2-2-3 3 2 2z", "M2.5 12.5l1-1", "M20.5 12.5l1-1", "M5.5 5.5l-1.5 1.5", "M18.5 18.5l1.5-1.5"]);
+const AlertTriangle = Icon(["M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z", "M12 9v4", "M12 17h.01"]);
+const RotateCcw = Icon(["M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8", "M3 3v5h5"]);
+const Eye = Icon(["M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z", "M12 15a3 3 0 100-6 3 3 0 000 6z"]);
+const EyeOff = Icon(["M17.94 17.94A10.07 10.07 0 0112 19c-7 0-11-7-11-7a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 7 11 7a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24", "M1 1l22 22"]);
+const Lock = Icon(["M5 11h14v10H5z", "M7 11V7a5 5 0 0110 0v4"]);
+function ProgressChart({ points, color }) {
+  if (!points.length) return null;
+  const W = 320, H = 150, PAD = 14;
+  const weights = points.map((p) => p.weight);
+  const min = Math.min(...weights), max = Math.max(...weights);
+  const range = max - min || 1;
+  const stepX = points.length > 1 ? (W - PAD * 2) / (points.length - 1) : 0;
+  const coords = points.map((p, i) => [
+    PAD + i * stepX,
+    H - PAD - (p.weight - min) / range * (H - PAD * 2)
+  ]);
+  const lineStr = coords.map((c) => c.join(",")).join(" ");
+  return /* @__PURE__ */ React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", height: 150, preserveAspectRatio: "xMidYMid meet" }, /* @__PURE__ */ React.createElement("polyline", { points: lineStr, fill: "none", stroke: color, strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round" }), coords.map((c, i) => /* @__PURE__ */ React.createElement("circle", { key: i, cx: c[0], cy: c[1], r: i === coords.length - 1 ? 4.5 : 3, fill: color })));
+}
+const C = {
+  bg: "#0E1310",
+  surface: "#171D19",
+  surfaceAlt: "#1F2620",
+  border: "#2A332C",
+  borderSoft: "#212922",
+  text: "#EDF2EC",
+  textMuted: "#8C9A8F",
+  textFaint: "#5C6B5F",
+  accent: "#4ADE80",
+  accentOn: "#0E1310",
+  accentSoft: "#1B3324",
+  success: "#4ADE80",
+  successSoft: "#1B3324",
+  danger: "#E2776B",
+  dangerSoft: "#2E1E1C"
+};
+const FONTS = `
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+.il-display { font-family: 'Manrope', sans-serif; letter-spacing: -0.01em; }
+.il-body { font-family: 'Inter', sans-serif; }
+.il-num { font-variant-numeric: tabular-nums; }
+.il-scroll::-webkit-scrollbar { display: none; }
+.il-scroll { scrollbar-width: none; }
+@keyframes il-pop { 0% { transform: scale(0.92); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.il-pop { animation: il-pop 0.22s ease-out; }
+@keyframes il-slide { 0% { transform: translateY(6px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.il-slide { animation: il-slide 0.25s ease-out; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+`;
+const CATEGORIES = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core", "Other"];
+const EXERCISES = [
+  { id: "ex_bench", name: "Bench Press", unit: "lbs", category: "Chest" },
+  { id: "ex_squat", name: "Squat", unit: "lbs", category: "Legs" },
+  { id: "ex_deadlift", name: "Deadlift", unit: "lbs", category: "Legs" },
+  { id: "ex_legpress", name: "Leg Press", unit: "lbs", category: "Legs" },
+  { id: "ex_latpulldown", name: "Lat Pull Down (Cable)", unit: "lbs", category: "Back" },
+  { id: "ex_latpullback", name: "Lat Pull Back (Machine)", unit: "lbs", category: "Back" },
+  { id: "ex_tricepcurls", name: "Tricep Curls (Cable)", unit: "lbs", category: "Arms" },
+  { id: "ex_dbflies", name: "Dumbbell Flies", unit: "lbs", category: "Chest" },
+  { id: "ex_peccurls", name: "Pec Curls", unit: "lbs", category: "Chest" },
+  { id: "ex_barbellraise", name: "Barbell Raise (Shoulders)", unit: "lbs", category: "Shoulders" },
+  { id: "ex_bicep_plate", name: "Bicep Curls (Plate)", unit: "lbs", category: "Arms" },
+  { id: "ex_bicep_dumbbell", name: "Bicep Curls (Dumbbell)", unit: "lbs ea", category: "Arms" },
+  { id: "ex_bicep_machine", name: "Bicep Curls (Machine)", unit: "lbs", category: "Arms" },
+  { id: "ex_planks", name: "Planks", unit: "sec", category: "Core" },
+  { id: "ex_goodmornings", name: "Good Mornings", unit: "lbs", category: "Legs" },
+  { id: "ex_lowerback", name: "Lower Back Extension", unit: "lbs", category: "Core" },
+  { id: "ex_absmachine", name: "Abs Machine", unit: "lbs", category: "Core" }
+];
+const DAY_TYPES = [
+  { id: "upper1", name: "Upper Body I", exerciseIds: ["ex_dbflies", "ex_latpulldown", "ex_tricepcurls", "ex_latpullback", "ex_peccurls", "ex_bench"] },
+  { id: "upper2", name: "Upper Body II", exerciseIds: ["ex_bench", "ex_barbellraise", "ex_bicep_plate"] },
+  { id: "lower", name: "Lower Body + S", exerciseIds: ["ex_legpress", "ex_barbellraise", "ex_squat", "ex_deadlift"] },
+  { id: "core", name: "Core + B2", exerciseIds: ["ex_planks", "ex_goodmornings", "ex_lowerback", "ex_absmachine", "ex_bicep_plate", "ex_bench"] },
+  { id: "extra", name: "Extra Day", exerciseIds: ["ex_bicep_dumbbell", "ex_barbellraise", "ex_bench", "ex_bicep_machine"] }
+];
+const e = (exerciseId, weight, reps, sets, completed) => ({ exerciseId, weight, reps, sets, completed });
+const SEED_SESSIONS = [
+  { id: "s1", date: "2025-11-03", dayTypeId: "upper1", entries: [
+    e("ex_dbflies", 20, null, null, false),
+    e("ex_latpulldown", 100, null, null, false),
+    e("ex_tricepcurls", 40, null, null, false),
+    e("ex_latpullback", 130, null, null, false),
+    e("ex_peccurls", null, null, null, false),
+    e("ex_bench", 135, null, null, false)
+  ] },
+  { id: "s2", date: "2025-11-05", dayTypeId: "lower", entries: [
+    e("ex_legpress", 180, null, null, false),
+    e("ex_squat", 155, null, null, true),
+    e("ex_deadlift", 225, null, null, true)
+  ] },
+  { id: "s3", date: "2025-11-07", dayTypeId: "upper2", entries: [
+    e("ex_bench", 135, null, null, false),
+    e("ex_barbellraise", 45, null, null, false),
+    e("ex_bicep_plate", 45, null, null, false)
+  ] },
+  { id: "s4", date: "2026-02-02", dayTypeId: "upper1", entries: [
+    e("ex_dbflies", 25, 10, 4, false),
+    e("ex_latpulldown", 130, 10, 4, false),
+    e("ex_tricepcurls", 50, 10, 4, false),
+    e("ex_latpullback", 135, 10, 4, false),
+    e("ex_bench", 185, 8, 3, true)
+  ] },
+  { id: "s5", date: "2026-02-04", dayTypeId: "lower", entries: [
+    e("ex_legpress", 270, 5, 3, false),
+    e("ex_barbellraise", 45, 10, 3, false),
+    e("ex_squat", 225, 5, 3, false),
+    e("ex_deadlift", 225, 5, 3, false)
+  ] },
+  { id: "s6", date: "2026-02-06", dayTypeId: "core", entries: [
+    e("ex_planks", null, null, null, false),
+    e("ex_goodmornings", 25, null, null, false),
+    e("ex_lowerback", null, null, null, true),
+    e("ex_absmachine", 130, null, null, true),
+    e("ex_bicep_plate", 60, null, null, true),
+    e("ex_bench", 185, 5, 3, true)
+  ] },
+  { id: "s7", date: "2026-02-08", dayTypeId: "extra", entries: [
+    e("ex_bicep_dumbbell", 25, null, null, false),
+    e("ex_barbellraise", 45, 10, 3, false),
+    e("ex_bench", 185, 5, 3, false),
+    e("ex_bicep_machine", 55, null, null, false)
+  ] },
+  { id: "s8", date: "2026-03-02", dayTypeId: "upper1", entries: [
+    e("ex_dbflies", 25, 10, 4, false),
+    e("ex_latpullback", 135, 10, 4, false),
+    e("ex_bench", 185, 8, 3, true),
+    e("ex_tricepcurls", 50, 10, 4, true),
+    e("ex_latpulldown", 130, 10, 4, true)
+  ] },
+  { id: "s9", date: "2026-03-04", dayTypeId: "lower", entries: [
+    e("ex_legpress", 270, 5, 3, false),
+    e("ex_barbellraise", 45, 10, 3, false),
+    e("ex_squat", 225, 5, 3, false),
+    e("ex_deadlift", 225, 5, 3, false)
+  ] },
+  { id: "s10", date: "2026-03-06", dayTypeId: "core", entries: [
+    e("ex_planks", null, null, null, false),
+    e("ex_bench", 185, 5, 3, false),
+    e("ex_goodmornings", 35, null, null, false),
+    e("ex_lowerback", 45, null, null, false),
+    e("ex_absmachine", 150, null, null, false),
+    e("ex_bicep_plate", 70, null, null, false)
+  ] }
+];
+const makeSeedData = (displayName) => ({
+  profile: { name: displayName },
+  exercises: EXERCISES,
+  dayTypes: DAY_TYPES,
+  sessions: SEED_SESSIONS,
+  settings: { weeklyTarget: 4, reminderGapDays: 3 }
+});
+const SUPABASE_URL = "https://lohxvoqlzccgyahhrwib.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxvaHh2b3FsemNjZ3lhaGhyd2liIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1Mjg4MTEsImV4cCI6MjA5ODEwNDgxMX0.hS_2rpagbjD8xv5JofIE0xEu8ToJGyiJ2ovyyUNVKh0";
+const SUPABASE_CONFIGURED = SUPABASE_URL !== "YOUR_SUPABASE_URL" && SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
+const LOCAL_USERS_KEY = "iron-log-local-users-v1";
+const _memoryStore = {};
+function safeGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (err) {
+    return key in _memoryStore ? _memoryStore[key] : null;
+  }
+}
+function safeSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {
+    _memoryStore[key] = value;
+  }
+}
+function localGetUsers() {
+  try {
+    return JSON.parse(safeGet(LOCAL_USERS_KEY) || "{}");
+  } catch (err) {
+    return {};
+  }
+}
+function localSaveUsers(users) {
+  safeSet(LOCAL_USERS_KEY, JSON.stringify(users));
+}
+const localClient = {
+  auth: {
+    signUp: async ({ email, password, options }) => {
+      const users = localGetUsers();
+      if (users[email]) return { data: {}, error: { message: "User already registered" } };
+      const user = { id: "local_" + btoa(unescape(encodeURIComponent(email))).replace(/[^a-zA-Z0-9]/g, ""), email, user_metadata: options && options.data || {} };
+      users[email] = { ...user, password };
+      localSaveUsers(users);
+      return { data: { user, session: { access_token: "local" } }, error: null };
+    },
+    signInWithPassword: async ({ email, password }) => {
+      const users = localGetUsers();
+      const u = users[email];
+      if (!u || u.password !== password) return { data: {}, error: { message: "Invalid login credentials" } };
+      const { password: _pw, ...user } = u;
+      return { data: { user, session: { access_token: "local" } }, error: null };
+    },
+    signOut: async () => ({ error: null }),
+    resetPasswordForEmail: async () => ({ error: { message: "Password reset isn't available in local preview mode." } })
+  },
+  from: () => ({
+    select: () => ({
+      eq: (col, val) => ({
+        maybeSingle: async () => {
+          const raw = safeGet("iron-log-local-data:" + val);
+          return { data: raw ? { data: JSON.parse(raw) } : null, error: null };
+        }
+      })
+    }),
+    upsert: async (row) => {
+      safeSet("iron-log-local-data:" + row.user_id, JSON.stringify(row.data));
+      return { error: null };
+    }
+  })
+};
+let _client = null;
+let _backendMode = "checking";
+let _backendListeners = [];
+function setBackend(mode, client) {
+  _backendMode = mode;
+  _client = client;
+  _backendListeners.forEach((fn) => fn(mode));
+}
+(function initBackend() {
+  if (!SUPABASE_CONFIGURED) {
+    setBackend("local", localClient);
+    return;
+  }
+  let tries = 0;
+  const interval = setInterval(() => {
+    tries++;
+    if (window.supabase) {
+      clearInterval(interval);
+      setBackend("supabase", window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
+    } else if (tries > 40) {
+      clearInterval(interval);
+      setBackend("local", localClient);
+    }
+  }, 100);
+})();
+function useBackendMode() {
+  const [mode, setMode] = useState(_backendMode);
+  useEffect(() => {
+    _backendListeners.push(setMode);
+    return () => {
+      _backendListeners = _backendListeners.filter((fn) => fn !== setMode);
+    };
+  }, []);
+  return mode;
+}
+async function fetchUserData(userId) {
+  if (!_client) throw new Error("Backend isn't ready yet");
+  const { data, error } = await _client.from("gym_data").select("data").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  return data ? data.data : null;
+}
+async function saveUserData(userId, payload) {
+  if (!_client) throw new Error("Backend isn't ready yet");
+  const { error } = await _client.from("gym_data").upsert({ user_id: userId, data: payload, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+  if (error) throw error;
+}
+const toISO = (d) => {
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+const todayISO = () => toISO(/* @__PURE__ */ new Date());
+const parseISO = (iso) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const startOfWeek = (date) => {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = (day + 6) % 7;
+  d.setDate(d.getDate() - diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+const daysBetween = (aISO, bDate) => {
+  const a = parseISO(aISO);
+  const b = new Date(bDate.getFullYear(), bDate.getMonth(), bDate.getDate());
+  return Math.round((b.getTime() - a.getTime()) / 864e5);
+};
+const fmtShort = (iso) => parseISO(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const fmtFull = (iso) => parseISO(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const relativeLabel = (iso) => {
+  const days = daysBetween(iso, /* @__PURE__ */ new Date());
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 14) return "1 week ago";
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+  const months = Math.floor(days / 30);
+  return `${months} month${months > 1 ? "s" : ""} ago`;
+};
+let idSeed = Date.now();
+const genId = () => `id_${idSeed++}_${Math.random().toString(36).slice(2, 7)}`;
+const Card = ({ children, style, className = "", onClick }) => /* @__PURE__ */ React.createElement(
+  "div",
+  {
+    onClick,
+    className: `rounded-2xl ${className}`,
+    style: { background: C.surface, border: `1px solid ${C.borderSoft}`, ...style }
+  },
+  children
+);
+const Button = ({ children, onClick, variant = "primary", className = "", disabled, type = "button", style }) => {
+  const base = "il-body text-sm font-semibold rounded-xl px-4 py-2.5 flex items-center justify-center gap-2 transition-transform active:scale-95 disabled:opacity-40";
+  const styles = {
+    primary: { background: C.accent, color: C.accentOn },
+    secondary: { background: C.surfaceAlt, color: C.text, border: `1px solid ${C.border}` },
+    ghost: { background: "transparent", color: C.textMuted },
+    danger: { background: "transparent", color: C.danger, border: `1px solid ${C.danger}55` }
+  };
+  return /* @__PURE__ */ React.createElement("button", { type, disabled, onClick, className: `${base} ${className}`, style: { ...styles[variant], ...style } }, children);
+};
+const Chip = ({ active, children, onClick }) => /* @__PURE__ */ React.createElement(
+  "button",
+  {
+    onClick,
+    className: "il-body text-sm font-medium rounded-full px-3.5 py-1.5 whitespace-nowrap shrink-0 transition-colors",
+    style: active ? { background: C.accent, color: C.accentOn } : { background: C.surfaceAlt, color: C.textMuted, border: `1px solid ${C.border}` }
+  },
+  children
+);
+const MiniSparkline = ({ points, color }) => {
+  if (!points || points.length < 2) return null;
+  const W = 300, H = 64, PAD = 4;
+  const weights = points.map((p) => p.weight);
+  const min = Math.min(...weights), max = Math.max(...weights);
+  const range = max - min || 1;
+  const stepX = (W - PAD * 2) / (points.length - 1);
+  const coords = points.map((p, i) => [PAD + i * stepX, H - PAD - (p.weight - min) / range * (H - PAD * 2)]);
+  const lineStr = coords.map((c) => c.join(",")).join(" ");
+  const areaStr = `${PAD},${H} ${lineStr} ${W - PAD},${H}`;
+  return /* @__PURE__ */ React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", height: 64, preserveAspectRatio: "none" }, /* @__PURE__ */ React.createElement("polygon", { points: areaStr, fill: color, opacity: 0.16 }), /* @__PURE__ */ React.createElement("polyline", { points: lineStr, fill: "none", stroke: color, strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round" }), /* @__PURE__ */ React.createElement("circle", { cx: coords[coords.length - 1][0], cy: coords[coords.length - 1][1], r: 4, fill: color }));
+};
+function LandingView({ onAuthenticated }) {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const [resetSent, setResetSent] = useState(false);
+  const backendMode = useBackendMode();
+  if (backendMode === "checking") {
+    return /* @__PURE__ */ React.createElement("div", { className: "w-full min-h-screen flex items-center justify-center", style: { background: C.bg } }, /* @__PURE__ */ React.createElement("style", null, FONTS), /* @__PURE__ */ React.createElement(Dumbbell, { className: "animate-pulse", size: 28, style: { color: C.accent } }));
+  }
+  const switchMode = (next) => {
+    setMode(next);
+    setError("");
+    setInfo("");
+    setResetSent(false);
+  };
+  const submitLogin = async () => {
+    if (!email.trim()) {
+      setError("Enter your email.");
+      return;
+    }
+    if (!password) {
+      setError("Enter your password.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const client = _client;
+      const { data, error: authErr } = await client.auth.signInWithPassword({ email: email.trim(), password });
+      if (authErr) {
+        setError(authErr.message);
+        setBusy(false);
+        return;
+      }
+      const user = data.user;
+      let appData = await fetchUserData(user.id);
+      if (!appData) {
+        appData = makeSeedData(user.user_metadata?.display_name || email.split("@")[0]);
+        await saveUserData(user.id, appData);
+      }
+      onAuthenticated(user, appData);
+    } catch (err) {
+      setError(`Something went wrong: ${err.message || err}. Try again.`);
+    }
+    setBusy(false);
+  };
+  const submitSignup = async () => {
+    if (displayName.trim().length < 1) {
+      setError("Enter a display name.");
+      return;
+    }
+    if (!email.trim()) {
+      setError("Enter your email.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password needs at least 6 characters.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("Passwords don't match.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const client = _client;
+      const { data, error: authErr } = await client.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { display_name: displayName.trim() } }
+      });
+      if (authErr) {
+        setError(authErr.message);
+        setBusy(false);
+        return;
+      }
+      if (!data.session) {
+        setInfo("Account created \u2014 check your email to confirm, then log in.");
+        switchMode("login");
+        setBusy(false);
+        return;
+      }
+      const user = data.user;
+      const seed = makeSeedData(displayName.trim());
+      await saveUserData(user.id, seed);
+      onAuthenticated(user, seed);
+    } catch (err) {
+      setError(`Something went wrong: ${err.message || err}. Try again.`);
+    }
+    setBusy(false);
+  };
+  const submit = () => mode === "login" ? submitLogin() : submitSignup();
+  const sendReset = async () => {
+    if (!email.trim()) {
+      setError("Enter your email first.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const client = _client;
+      const { error: rErr } = await client.auth.resetPasswordForEmail(email.trim());
+      if (rErr) setError(rErr.message);
+      else setResetSent(true);
+    } catch (err) {
+      setError(`Something went wrong: ${err.message || err}.`);
+    }
+    setBusy(false);
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "w-full min-h-screen il-body flex items-center justify-center px-6 relative overflow-hidden", style: { background: C.bg, color: C.text } }, /* @__PURE__ */ React.createElement("style", null, FONTS), /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0", style: { background: `radial-gradient(circle at 50% 0%, ${C.accentSoft}66, transparent 60%)` } }), /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-sm il-pop relative", style: { zIndex: 1 } }, backendMode === "local" && /* @__PURE__ */ React.createElement("div", { className: "text-xs text-center mb-4 rounded-lg px-3 py-2", style: { background: C.accentSoft, color: C.accent } }, "Preview mode \u2014 not connected to Supabase. Data stays in this browser tab only and won't carry over once deployed."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col items-center mb-7" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-2xl p-3 mb-3", style: { background: C.accentSoft } }, /* @__PURE__ */ React.createElement(Dumbbell, { size: 26, style: { color: C.accent } })), /* @__PURE__ */ React.createElement("div", { className: "il-display text-2xl font-semibold uppercase", style: { letterSpacing: "0.08em" } }, "GymSess"), /* @__PURE__ */ React.createElement("div", { className: "text-sm mt-1", style: { color: C.textMuted } }, mode === "login" ? "Log in to your strength log." : "Create your strength log.")), info && /* @__PURE__ */ React.createElement("div", { className: "text-xs mb-3 text-center", style: { color: C.success } }, info), /* @__PURE__ */ React.createElement(Card, { className: "p-4" }, mode === "signup" && /* @__PURE__ */ React.createElement("div", { className: "mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs uppercase mb-1.5", style: { color: C.textFaint, letterSpacing: "0.04em" } }, "Display name"), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      autoFocus: true,
+      value: displayName,
+      onChange: (ev) => setDisplayName(ev.target.value),
+      onKeyDown: (ev) => ev.key === "Enter" && submit(),
+      placeholder: "e.g. Anifs",
+      className: "w-full rounded-lg px-3 py-2.5 text-sm il-body outline-none",
+      style: { background: C.surfaceAlt, border: `1px solid ${C.border}`, color: C.text }
+    }
+  )), /* @__PURE__ */ React.createElement("div", { className: "mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs uppercase mb-1.5", style: { color: C.textFaint, letterSpacing: "0.04em" } }, "Email"), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      autoFocus: mode === "login",
+      type: "email",
+      value: email,
+      onChange: (ev) => setEmail(ev.target.value),
+      onKeyDown: (ev) => ev.key === "Enter" && submit(),
+      placeholder: "you@example.com",
+      autoCapitalize: "none",
+      autoCorrect: "off",
+      autoComplete: "email",
+      className: "w-full rounded-lg px-3 py-2.5 text-sm il-body outline-none",
+      style: { background: C.surfaceAlt, border: `1px solid ${C.border}`, color: C.text }
+    }
+  )), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-xs uppercase mb-1.5", style: { color: C.textFaint, letterSpacing: "0.04em" } }, "Password"), /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      type: showPw ? "text" : "password",
+      value: password,
+      onChange: (ev) => setPassword(ev.target.value),
+      onKeyDown: (ev) => ev.key === "Enter" && submit(),
+      placeholder: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+      autoComplete: mode === "login" ? "current-password" : "new-password",
+      className: "w-full rounded-lg px-3 py-2.5 pr-10 text-sm il-body outline-none",
+      style: { background: C.surfaceAlt, border: `1px solid ${C.border}`, color: C.text }
+    }
+  ), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setShowPw((s) => !s), className: "absolute right-3 top-1/2", style: { transform: "translateY(-50%)", color: C.textFaint }, "aria-label": "Toggle password visibility" }, showPw ? /* @__PURE__ */ React.createElement(EyeOff, { size: 16 }) : /* @__PURE__ */ React.createElement(Eye, { size: 16 })))), mode === "signup" && /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs uppercase mb-1.5", style: { color: C.textFaint, letterSpacing: "0.04em" } }, "Confirm password"), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      type: showPw ? "text" : "password",
+      value: confirm,
+      onChange: (ev) => setConfirm(ev.target.value),
+      onKeyDown: (ev) => ev.key === "Enter" && submit(),
+      placeholder: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+      autoComplete: "new-password",
+      className: "w-full rounded-lg px-3 py-2.5 text-sm il-body outline-none",
+      style: { background: C.surfaceAlt, border: `1px solid ${C.border}`, color: C.text }
+    }
+  )), error && /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-3", style: { color: C.danger } }, error), /* @__PURE__ */ React.createElement(Button, { onClick: submit, disabled: busy, className: "w-full mt-4 py-3 text-base" }, busy ? /* @__PURE__ */ React.createElement("span", { className: "w-4 h-4 rounded-full animate-spin", style: { border: `2px solid ${C.accentOn}4D`, borderTopColor: C.accentOn } }) : mode === "login" ? "Log in" : "Create account")), /* @__PURE__ */ React.createElement("div", { className: "text-center mt-4 text-sm", style: { color: C.textMuted } }, mode === "login" ? /* @__PURE__ */ React.createElement(React.Fragment, null, "Don't have an account?", " ", /* @__PURE__ */ React.createElement("button", { onClick: () => switchMode("signup"), className: "font-semibold underline", style: { color: C.accent } }, "Sign up")) : /* @__PURE__ */ React.createElement(React.Fragment, null, "Already have an account?", " ", /* @__PURE__ */ React.createElement("button", { onClick: () => switchMode("login"), className: "font-semibold underline", style: { color: C.accent } }, "Log in"))), /* @__PURE__ */ React.createElement("div", { className: "flex items-start gap-2 mt-4 px-1" }, /* @__PURE__ */ React.createElement(Lock, { size: 13, style: { color: C.textFaint, marginTop: 2 } }), /* @__PURE__ */ React.createElement("div", { className: "text-xs", style: { color: C.textFaint } }, "Your data is stored in your own Supabase project, scoped to your account by row-level security. Unlike the earlier version, this isn't end-to-end encrypted \u2014 a real password reset is the trade-off.")), mode === "login" && /* @__PURE__ */ React.createElement("div", { className: "text-center mt-3" }, !resetSent ? /* @__PURE__ */ React.createElement("button", { onClick: sendReset, className: "text-xs underline", style: { color: C.textFaint } }, "Forgot password?") : /* @__PURE__ */ React.createElement("div", { className: "text-xs", style: { color: C.success } }, "Check your email for a reset link."))));
+}
+function GymSess() {
+  const backendMode = useBackendMode();
+  const [username, setUsername] = useState(null);
+  const userRef = useRef(null);
+  const [data, setData] = useState(null);
+  const [saveError, setSaveError] = useState(false);
+  const [tab, setTab] = useState("home");
+  const [showSettings, setShowSettings] = useState(false);
+  const [logDayTypeId, setLogDayTypeId] = useState(null);
+  const [logDate, setLogDate] = useState(todayISO());
+  const [draft, setDraft] = useState({});
+  const [editingSessionId, setEditingSessionId] = useState(null);
+  const [managing, setManaging] = useState(false);
+  const [addingExercise, setAddingExercise] = useState(false);
+  const [newExName, setNewExName] = useState("");
+  const [newExCategory, setNewExCategory] = useState("Other");
+  const [celebration, setCelebration] = useState(null);
+  const celebrationTimer = useRef(null);
+  const [progressExId, setProgressExId] = useState("ex_bench");
+  const [expandedSessionId, setExpandedSessionId] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [manageScreen, setManageScreen] = useState(null);
+  useEffect(() => () => clearTimeout(celebrationTimer.current), []);
+  const handleAuthenticated = (user, loadedData) => {
+    userRef.current = user;
+    setUsername(user.email);
+    setData(loadedData);
+    setSaveError(false);
+  };
+  const logOut = async () => {
+    try {
+      if (_client) await _client.auth.signOut();
+    } catch (err) {
+    }
+    userRef.current = null;
+    setUsername(null);
+    setData(null);
+    setTab("home");
+  };
+  const persist = (next) => {
+    setData(next);
+    if (!userRef.current) return;
+    saveUserData(userRef.current.id, next).then(() => setSaveError(false)).catch(() => setSaveError(true));
+  };
+  const exById = useMemo(() => {
+    if (!data) return {};
+    const m = {};
+    data.exercises.forEach((x) => m[x.id] = x);
+    return m;
+  }, [data]);
+  const dayTypeById = useMemo(() => {
+    if (!data) return {};
+    const m = {};
+    data.dayTypes.forEach((d) => m[d.id] = d);
+    return m;
+  }, [data]);
+  const sortedSessions = useMemo(() => {
+    if (!data) return [];
+    return [...data.sessions].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  }, [data]);
+  const lastSessionByDayType = useMemo(() => {
+    const m = {};
+    sortedSessions.forEach((s) => {
+      if (!m[s.dayTypeId]) m[s.dayTypeId] = s;
+    });
+    return m;
+  }, [sortedSessions]);
+  const maxByExercise = useMemo(() => {
+    const m = {};
+    data?.sessions.forEach((s) => {
+      s.entries.forEach((en) => {
+        if (en.weight == null) return;
+        if (!m[en.exerciseId] || en.weight > m[en.exerciseId].weight) {
+          m[en.exerciseId] = { weight: en.weight, date: s.date };
+        }
+      });
+    });
+    return m;
+  }, [data]);
+  const biggestGainer = useMemo(() => {
+    if (!data) return null;
+    let best = null;
+    data.exercises.forEach((ex) => {
+      const points = [];
+      [...data.sessions].sort((a, b) => a.date < b.date ? -1 : 1).forEach((s) => {
+        const entry = s.entries.find((en) => en.exerciseId === ex.id && en.weight != null);
+        if (entry) points.push({ date: s.date, weight: entry.weight });
+      });
+      if (points.length < 2) return;
+      const gain = points[points.length - 1].weight - points[0].weight;
+      if (gain > 0 && (!best || gain > best.gain)) {
+        best = { exerciseId: ex.id, name: ex.name, gain, first: points[0].weight, latest: points[points.length - 1].weight, points };
+      }
+    });
+    return best;
+  }, [data]);
+  const lastSessionOverall = sortedSessions[0] || null;
+  const daysSinceLast = lastSessionOverall ? daysBetween(lastSessionOverall.date, /* @__PURE__ */ new Date()) : null;
+  const isOverdue = data && (daysSinceLast == null || daysSinceLast > data.settings.reminderGapDays);
+  const thisWeekStart = startOfWeek(/* @__PURE__ */ new Date());
+  const thisWeekCount = useMemo(() => {
+    if (!data) return 0;
+    return data.sessions.filter((s) => {
+      const d = parseISO(s.date);
+      const diff = Math.floor((d - thisWeekStart) / 864e5);
+      return diff >= 0 && diff < 7;
+    }).length;
+  }, [data, thisWeekStart]);
+  const streakWeeks = useMemo(() => {
+    if (!data) return 0;
+    const weeks = new Set(data.sessions.map((s) => toISO(startOfWeek(parseISO(s.date)))));
+    let cursor = startOfWeek(/* @__PURE__ */ new Date());
+    if (!weeks.has(toISO(cursor))) cursor.setDate(cursor.getDate() - 7);
+    let streak = 0;
+    while (weeks.has(toISO(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 7);
+    }
+    return streak;
+  }, [data]);
+  const recentPRs = useMemo(() => {
+    if (!data || !lastSessionOverall) return [];
+    const prs = [];
+    lastSessionOverall.entries.forEach((en) => {
+      if (en.weight == null) return;
+      let priorMax = null;
+      data.sessions.forEach((s) => {
+        if (s.id === lastSessionOverall.id) return;
+        s.entries.forEach((other) => {
+          if (other.exerciseId === en.exerciseId && other.weight != null) {
+            if (priorMax == null || other.weight > priorMax) priorMax = other.weight;
+          }
+        });
+      });
+      if (priorMax != null && en.weight > priorMax) {
+        prs.push({ exerciseId: en.exerciseId, weight: en.weight, prev: priorMax });
+      }
+    });
+    return prs;
+  }, [data, lastSessionOverall]);
+  if (!username || !data) {
+    return /* @__PURE__ */ React.createElement(LandingView, { onAuthenticated: handleAuthenticated });
+  }
+  const getLastEntry = (exerciseId, excludeSessionId) => {
+    for (const s of sortedSessions) {
+      if (s.id === excludeSessionId) continue;
+      const found = s.entries.find((en) => en.exerciseId === exerciseId);
+      if (found) return found;
+    }
+    return null;
+  };
+  const openProgress = (exerciseId) => {
+    setProgressExId(exerciseId);
+    setTab("progress");
+  };
+  const openDayType = (dayTypeId, sessionToEdit = null) => {
+    const dt = dayTypeById[dayTypeId];
+    const d = {};
+    dt.exerciseIds.forEach((exId) => {
+      const fromSession = sessionToEdit?.entries.find((en) => en.exerciseId === exId);
+      const last = getLastEntry(exId, sessionToEdit?.id);
+      d[exId] = {
+        weight: fromSession ? fromSession.weight ?? "" : last ? last.weight ?? "" : "",
+        reps: fromSession ? fromSession.reps ?? "" : last ? last.reps ?? "" : "",
+        sets: fromSession ? fromSession.sets ?? "" : last ? last.sets ?? "" : ""
+      };
+    });
+    setLogDayTypeId(dayTypeId);
+    setLogDate(sessionToEdit ? sessionToEdit.date : todayISO());
+    setEditingSessionId(sessionToEdit ? sessionToEdit.id : null);
+    setDraft(d);
+    setManaging(false);
+    setTab("log");
+  };
+  const updateDraftField = (exId, field, value) => {
+    setDraft((prev) => ({ ...prev, [exId]: { ...prev[exId], [field]: value } }));
+  };
+  const removeExerciseFromDayType = (exId) => {
+    const next = {
+      ...data,
+      dayTypes: data.dayTypes.map(
+        (dt) => dt.id === logDayTypeId ? { ...dt, exerciseIds: dt.exerciseIds.filter((id) => id !== exId) } : dt
+      )
+    };
+    const d = { ...draft };
+    delete d[exId];
+    setDraft(d);
+    persist(next);
+  };
+  const addExerciseToDayType = () => {
+    const name = newExName.trim();
+    if (!name) return;
+    const id = "ex_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 30) + "_" + Math.random().toString(36).slice(2, 5);
+    const next = {
+      ...data,
+      exercises: [...data.exercises, { id, name, unit: "lbs", category: newExCategory }],
+      dayTypes: data.dayTypes.map((dt) => dt.id === logDayTypeId ? { ...dt, exerciseIds: [...dt.exerciseIds, id] } : dt)
+    };
+    setDraft((prev) => ({ ...prev, [id]: { weight: "", reps: "", sets: "" } }));
+    persist(next);
+    setNewExName("");
+    setNewExCategory("Other");
+    setAddingExercise(false);
+  };
+  const saveSession = () => {
+    const dt = dayTypeById[logDayTypeId];
+    const entries = [];
+    dt.exerciseIds.forEach((exId) => {
+      const row = draft[exId];
+      if (!row) return;
+      const hasData = row.weight !== "" || row.reps !== "" || row.sets !== "";
+      if (!hasData) return;
+      entries.push({
+        exerciseId: exId,
+        weight: row.weight === "" ? null : Number(row.weight),
+        reps: row.reps === "" ? null : Number(row.reps),
+        sets: row.sets === "" ? null : Number(row.sets)
+      });
+    });
+    const session = { id: editingSessionId || genId(), date: logDate, dayTypeId: logDayTypeId, entries };
+    const prs = [];
+    entries.forEach((en) => {
+      if (en.weight == null) return;
+      let priorMax = null;
+      data.sessions.forEach((s) => {
+        if (s.id === session.id) return;
+        s.entries.forEach((other) => {
+          if (other.exerciseId === en.exerciseId && other.weight != null) {
+            if (priorMax == null || other.weight > priorMax) priorMax = other.weight;
+          }
+        });
+      });
+      if (priorMax != null && en.weight > priorMax) prs.push(exById[en.exerciseId]?.name || "Lift");
+    });
+    const nextSessions = editingSessionId ? data.sessions.map((s) => s.id === editingSessionId ? session : s) : [...data.sessions, session];
+    persist({ ...data, sessions: nextSessions });
+    setLogDayTypeId(null);
+    setEditingSessionId(null);
+    setDraft({});
+    setTab("home");
+    if (prs.length > 0) {
+      setCelebration(prs);
+      clearTimeout(celebrationTimer.current);
+      celebrationTimer.current = setTimeout(() => setCelebration(null), 4200);
+    }
+  };
+  const deleteSession = (id) => {
+    persist({ ...data, sessions: data.sessions.filter((s) => s.id !== id) });
+    setConfirmDeleteId(null);
+    setExpandedSessionId(null);
+  };
+  const resetData = () => {
+    persist(makeSeedData(data.profile?.name || username));
+    setConfirmReset(false);
+    setShowSettings(false);
+  };
+  const updateSettings = (patch) => persist({ ...data, settings: { ...data.settings, ...patch } });
+  const updateProfile = (patch) => persist({ ...data, profile: { ...data.profile, ...patch } });
+  const renameDayType = (id, name) => {
+    persist({ ...data, dayTypes: data.dayTypes.map((dt) => dt.id === id ? { ...dt, name } : dt) });
+  };
+  const addDayType = (name) => {
+    persist({ ...data, dayTypes: [...data.dayTypes, { id: genId(), name, exerciseIds: [] }] });
+  };
+  const removeDayType = (id) => {
+    persist({ ...data, dayTypes: data.dayTypes.filter((dt) => dt.id !== id) });
+  };
+  const renameExerciseGlobal = (id, name) => {
+    persist({ ...data, exercises: data.exercises.map((ex) => ex.id === id ? { ...ex, name } : ex) });
+  };
+  const addExerciseGlobal = (name, category, splitIds) => {
+    const id = genId();
+    persist({
+      ...data,
+      exercises: [...data.exercises, { id, name, unit: "lbs", category }],
+      dayTypes: data.dayTypes.map((dt) => splitIds.includes(dt.id) ? { ...dt, exerciseIds: [...dt.exerciseIds, id] } : dt)
+    });
+  };
+  const removeExerciseGlobal = (id) => {
+    persist({
+      ...data,
+      exercises: data.exercises.filter((ex) => ex.id !== id),
+      dayTypes: data.dayTypes.map((dt) => ({ ...dt, exerciseIds: dt.exerciseIds.filter((eid) => eid !== id) }))
+    });
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "w-full min-h-screen il-body", style: { background: C.bg, color: C.text } }, /* @__PURE__ */ React.createElement("style", null, FONTS), /* @__PURE__ */ React.createElement("div", { className: "max-w-md mx-auto min-h-screen flex flex-col relative", style: { background: C.bg } }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between px-5 pt-6 pb-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-lg p-1.5", style: { background: C.accentSoft } }, /* @__PURE__ */ React.createElement(Dumbbell, { size: 16, style: { color: C.accent } })), /* @__PURE__ */ React.createElement("span", { className: "il-display text-base font-semibold uppercase", style: { letterSpacing: "0.08em" } }, "GymSess"), backendMode === "local" && /* @__PURE__ */ React.createElement("span", { className: "text-xs font-semibold rounded-full px-2 py-0.5", style: { background: C.accentSoft, color: C.accent } }, "PREVIEW")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, streakWeeks > 0 && /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1 il-num text-sm font-semibold", style: { color: C.accent } }, /* @__PURE__ */ React.createElement(Flame, { size: 15 }), streakWeeks), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowSettings(true), "aria-label": "Settings" }, /* @__PURE__ */ React.createElement(SettingsIcon, { size: 18, style: { color: C.textMuted } })))), /* @__PURE__ */ React.createElement("div", { className: "flex-1 overflow-y-auto il-scroll px-5 pb-28" }, manageScreen === "splits" && /* @__PURE__ */ React.createElement(
+    ManageSplitsView,
+    {
+      dayTypes: data.dayTypes,
+      sessions: data.sessions,
+      onBack: () => setManageScreen(null),
+      onRename: renameDayType,
+      onAdd: addDayType,
+      onRemove: removeDayType
+    }
+  ), manageScreen === "exercises" && /* @__PURE__ */ React.createElement(
+    ManageExercisesView,
+    {
+      exercises: data.exercises,
+      dayTypes: data.dayTypes,
+      sessions: data.sessions,
+      onBack: () => setManageScreen(null),
+      onRename: renameExerciseGlobal,
+      onAdd: addExerciseGlobal,
+      onRemove: removeExerciseGlobal
+    }
+  ), !manageScreen && tab === "home" && /* @__PURE__ */ React.createElement(
+    HomeView,
+    {
+      data,
+      dayTypeById,
+      exById,
+      lastSessionByDayType,
+      daysSinceLast,
+      isOverdue,
+      thisWeekCount,
+      recentPRs,
+      biggestGainer,
+      onLogWorkout: () => setTab("log"),
+      onPickDayType: openDayType,
+      onOpenProgress: openProgress
+    }
+  ), !manageScreen && tab === "log" && !logDayTypeId && /* @__PURE__ */ React.createElement(DayTypePickerView, { dayTypes: data.dayTypes, lastSessionByDayType, onPick: (id) => openDayType(id) }), !manageScreen && tab === "log" && logDayTypeId && /* @__PURE__ */ React.createElement(
+    LogFormView,
+    {
+      dayType: dayTypeById[logDayTypeId],
+      exById,
+      draft,
+      logDate,
+      setLogDate,
+      isEditing: !!editingSessionId,
+      managing,
+      setManaging,
+      addingExercise,
+      setAddingExercise,
+      newExName,
+      setNewExName,
+      newExCategory,
+      setNewExCategory,
+      onChangeField: updateDraftField,
+      onRemoveExercise: removeExerciseFromDayType,
+      onAddExercise: addExerciseToDayType,
+      onCancel: () => {
+        setLogDayTypeId(null);
+        setEditingSessionId(null);
+        setDraft({});
+        setManaging(false);
+      },
+      onSave: saveSession
+    }
+  ), !manageScreen && tab === "progress" && /* @__PURE__ */ React.createElement(
+    ProgressView,
+    {
+      data,
+      exById,
+      progressExId,
+      setProgressExId,
+      maxByExercise
+    }
+  ), !manageScreen && tab === "history" && /* @__PURE__ */ React.createElement(
+    HistoryView,
+    {
+      sessions: sortedSessions,
+      dayTypeById,
+      exById,
+      expandedSessionId,
+      setExpandedSessionId,
+      confirmDeleteId,
+      setConfirmDeleteId,
+      onEdit: (s) => openDayType(s.dayTypeId, s),
+      onDelete: deleteSession
+    }
+  )), !manageScreen && /* @__PURE__ */ React.createElement("div", { className: "absolute bottom-0 left-0 right-0 max-w-md mx-auto flex items-stretch", style: { background: C.surface, borderTop: `1px solid ${C.borderSoft}` } }, /* @__PURE__ */ React.createElement(NavButton, { icon: HomeIcon, label: "Home", active: tab === "home", onClick: () => setTab("home") }), /* @__PURE__ */ React.createElement(NavButton, { icon: Plus, label: "Log", active: tab === "log", onClick: () => {
+    setLogDayTypeId(null);
+    setEditingSessionId(null);
+    setTab("log");
+  }, accent: true }), /* @__PURE__ */ React.createElement(NavButton, { icon: LineChartIcon, label: "Progress", active: tab === "progress", onClick: () => setTab("progress") }), /* @__PURE__ */ React.createElement(NavButton, { icon: HistoryIcon, label: "History", active: tab === "history", onClick: () => setTab("history") })), celebration && /* @__PURE__ */ React.createElement("div", { className: "absolute top-16 left-4 right-4 il-pop z-30" }, /* @__PURE__ */ React.createElement(Card, { style: { background: C.successSoft, border: `1px solid ${C.success}` }, className: "p-3.5 flex items-start gap-2.5" }, /* @__PURE__ */ React.createElement(Award, { size: 18, style: { color: C.success }, className: "mt-0.5 shrink-0" }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-sm font-semibold", style: { color: C.text } }, "New PR", celebration.length > 1 ? "s" : "", "!"), /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: C.textMuted } }, celebration.join(" \xB7 "))))), saveError && /* @__PURE__ */ React.createElement("div", { className: "absolute top-16 left-4 right-4 z-20" }, /* @__PURE__ */ React.createElement(Card, { style: { background: C.dangerSoft, border: `1px solid ${C.danger}33` }, className: "p-2.5 flex items-center gap-2" }, /* @__PURE__ */ React.createElement(AlertTriangle, { size: 14, style: { color: C.danger } }), /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: C.textMuted } }, "Couldn't save \u2014 check your connection and try again."))), showSettings && /* @__PURE__ */ React.createElement(
+    SettingsModal,
+    {
+      username,
+      profile: data.profile,
+      onUpdateProfile: updateProfile,
+      settings: data.settings,
+      onUpdate: updateSettings,
+      onClose: () => setShowSettings(false),
+      confirmReset,
+      setConfirmReset,
+      onReset: resetData,
+      onLogOut: logOut,
+      onManageSplits: () => {
+        setManageScreen("splits");
+        setShowSettings(false);
+      },
+      onManageExercises: () => {
+        setManageScreen("exercises");
+        setShowSettings(false);
+      }
+    }
+  )));
+}
+function HomeView({ data, dayTypeById, exById, lastSessionByDayType, daysSinceLast, isOverdue, thisWeekCount, recentPRs, biggestGainer, onLogWorkout, onPickDayType, onOpenProgress }) {
+  const dayTypeStatus = data.dayTypes.map((dt) => {
+    const last = lastSessionByDayType[dt.id];
+    return { ...dt, lastDate: last?.date || null, days: last ? daysBetween(last.date, /* @__PURE__ */ new Date()) : Infinity };
+  }).sort((a, b) => b.days - a.days);
+  const target = data.settings.weeklyTarget;
+  return /* @__PURE__ */ React.createElement("div", { className: "il-slide" }, /* @__PURE__ */ React.createElement("div", { className: "text-sm mt-1 mb-5", style: { color: C.textMuted } }, "Welcome back, ", /* @__PURE__ */ React.createElement("span", { style: { color: C.text, fontWeight: 600 } }, data.profile?.name)), biggestGainer ? /* @__PURE__ */ React.createElement(Card, { className: "p-5 mb-6 cursor-pointer", onClick: () => onOpenProgress(biggestGainer.exerciseId) }, /* @__PURE__ */ React.createElement("div", { className: "text-xs font-semibold uppercase mb-2", style: { color: C.textFaint, letterSpacing: "0.06em" } }, "Your biggest gain"), /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2 mb-1" }, /* @__PURE__ */ React.createElement("span", { className: "il-display text-4xl font-extrabold", style: { color: C.accent } }, "+", biggestGainer.gain), /* @__PURE__ */ React.createElement("span", { className: "text-sm", style: { color: C.textMuted } }, "lbs on ", biggestGainer.name)), /* @__PURE__ */ React.createElement("div", { className: "text-xs mb-3", style: { color: C.textFaint } }, biggestGainer.first, " \u2192 ", biggestGainer.latest, " lbs"), /* @__PURE__ */ React.createElement(MiniSparkline, { points: biggestGainer.points, color: C.accent })) : /* @__PURE__ */ React.createElement(Card, { className: "p-5 mb-6 text-center" }, /* @__PURE__ */ React.createElement("div", { className: "text-sm", style: { color: C.textMuted } }, "Log a couple of sessions and your progress will show up here.")), /* @__PURE__ */ React.createElement(Button, { onClick: onLogWorkout, className: "w-full mb-2 py-3.5 text-base" }, /* @__PURE__ */ React.createElement(Plus, { size: 17 }), " Log a workout"), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-center mb-6", style: { color: C.textFaint } }, thisWeekCount, " of ", target, " sessions logged this week"), recentPRs.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-6" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5 mb-2.5 px-1" }, /* @__PURE__ */ React.createElement(Award, { size: 14, style: { color: C.accent } }), /* @__PURE__ */ React.createElement("span", { className: "text-xs font-semibold uppercase", style: { color: C.textFaint, letterSpacing: "0.06em" } }, "New personal records")), /* @__PURE__ */ React.createElement(Card, null, recentPRs.map((pr, i) => /* @__PURE__ */ React.createElement("div", { key: pr.exerciseId, className: "flex items-center justify-between px-4 py-3", style: i > 0 ? { borderTop: `1px solid ${C.borderSoft}` } : void 0 }, /* @__PURE__ */ React.createElement("span", { className: "text-sm", style: { color: C.text } }, exById[pr.exerciseId]?.name), /* @__PURE__ */ React.createElement("span", { className: "il-num text-sm font-semibold", style: { color: C.accent } }, pr.weight, " ", /* @__PURE__ */ React.createElement("span", { style: { color: C.textFaint, fontWeight: 400 } }, "\xB7 was ", pr.prev)))))), /* @__PURE__ */ React.createElement("div", { className: "text-xs font-semibold uppercase mb-2.5 px-1", style: { color: C.textFaint, letterSpacing: "0.06em" } }, "Your splits"), /* @__PURE__ */ React.createElement(Card, null, dayTypeStatus.map((dt, i) => /* @__PURE__ */ React.createElement(
+    "div",
+    {
+      key: dt.id,
+      className: "flex items-center justify-between px-4 py-3.5 cursor-pointer",
+      style: i > 0 ? { borderTop: `1px solid ${C.borderSoft}` } : void 0,
+      onClick: () => onPickDayType(dt.id)
+    },
+    /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-full p-2 shrink-0", style: { background: C.accentSoft } }, /* @__PURE__ */ React.createElement(Dumbbell, { size: 14, style: { color: C.accent } })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-sm font-medium", style: { color: C.text } }, dt.name), /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: dt.days > 7 ? C.accent : C.textFaint } }, dt.lastDate ? relativeLabel(dt.lastDate) : "Never logged"))),
+    /* @__PURE__ */ React.createElement(ChevronRight, { size: 16, style: { color: C.textFaint } })
+  ))));
+}
+function lastSessionStr(data) {
+  const sorted = [...data.sessions].sort((a, b) => a.date < b.date ? 1 : -1);
+  return sorted[0]?.date;
+}
+function DayTypePickerView({ dayTypes, lastSessionByDayType, onPick }) {
+  return /* @__PURE__ */ React.createElement("div", { className: "il-slide pt-1" }, /* @__PURE__ */ React.createElement("div", { className: "text-lg il-display font-semibold mb-1" }, "What are you training?"), /* @__PURE__ */ React.createElement("div", { className: "text-sm mb-4", style: { color: C.textMuted } }, "Pick a split to load your last numbers."), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2.5" }, dayTypes.map((dt) => {
+    const last = lastSessionByDayType[dt.id];
+    return /* @__PURE__ */ React.createElement(Card, { key: dt.id, className: "p-4 flex items-center justify-between cursor-pointer", onClick: () => onPick(dt.id) }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "font-medium", style: { color: C.text } }, dt.name), /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: C.textMuted } }, dt.exerciseIds.length, " exercises \xB7 ", last ? `last ${relativeLabel(last.date)}` : "no history yet")), /* @__PURE__ */ React.createElement(ChevronRight, { size: 18, style: { color: C.textFaint } }));
+  })));
+}
+function LogFormView({ dayType, exById, draft, logDate, setLogDate, isEditing, managing, setManaging, addingExercise, setAddingExercise, newExName, setNewExName, newExCategory, setNewExCategory, onChangeField, onRemoveExercise, onAddExercise, onCancel, onSave }) {
+  return /* @__PURE__ */ React.createElement("div", { className: "il-slide pt-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-3" }, /* @__PURE__ */ React.createElement("button", { onClick: onCancel }, /* @__PURE__ */ React.createElement(ChevronLeft, { size: 20, style: { color: C.textMuted } })), /* @__PURE__ */ React.createElement("div", { className: "il-display text-lg font-semibold flex-1" }, dayType.name), /* @__PURE__ */ React.createElement("button", { onClick: () => setManaging((m) => !m), className: "text-xs font-medium rounded-full px-3 py-1", style: { background: managing ? C.accent : C.surfaceAlt, color: managing ? C.accentOn : C.textMuted } }, managing ? "Done" : "Edit list")), /* @__PURE__ */ React.createElement(Card, { className: "p-3 mb-3 flex items-center justify-between" }, /* @__PURE__ */ React.createElement("span", { className: "text-sm", style: { color: C.textMuted } }, isEditing ? "Editing session" : "Session date"), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      type: "date",
+      value: logDate,
+      onChange: (ev) => setLogDate(ev.target.value),
+      className: "il-num text-sm bg-transparent text-right outline-none",
+      style: { color: C.text, colorScheme: "dark" }
+    }
+  )), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2.5" }, dayType.exerciseIds.map((exId) => {
+    const ex = exById[exId];
+    const row = draft[exId] || { weight: "", reps: "", sets: "" };
+    return /* @__PURE__ */ React.createElement(Card, { key: exId, className: "p-3.5" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-2.5" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "text-sm font-medium", style: { color: C.text } }, ex?.name), ex?.category && /* @__PURE__ */ React.createElement("span", { className: "text-xs ml-2", style: { color: C.textFaint } }, ex.category)), managing && /* @__PURE__ */ React.createElement("button", { onClick: () => onRemoveExercise(exId) }, /* @__PURE__ */ React.createElement(Trash2, { size: 15, style: { color: C.danger } }))), !managing && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2" }, /* @__PURE__ */ React.createElement(Field, { label: ex?.unit || "lbs", value: row.weight, onChange: (v) => onChangeField(exId, "weight", v) }), /* @__PURE__ */ React.createElement(Field, { label: "reps", value: row.reps, onChange: (v) => onChangeField(exId, "reps", v) }), /* @__PURE__ */ React.createElement(Field, { label: "sets", value: row.sets, onChange: (v) => onChangeField(exId, "sets", v) })));
+  })), managing && /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, !addingExercise ? /* @__PURE__ */ React.createElement(Button, { variant: "secondary", className: "w-full", onClick: () => setAddingExercise(true) }, /* @__PURE__ */ React.createElement(Plus, { size: 15 }), " Add exercise") : /* @__PURE__ */ React.createElement(Card, { className: "p-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2.5" }, /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      autoFocus: true,
+      value: newExName,
+      onChange: (ev) => setNewExName(ev.target.value),
+      placeholder: "Exercise name",
+      className: "flex-1 bg-transparent outline-none text-sm il-body",
+      style: { color: C.text }
+    }
+  ), /* @__PURE__ */ React.createElement("button", { onClick: onAddExercise }, /* @__PURE__ */ React.createElement(Check, { size: 18, style: { color: C.success } })), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    setAddingExercise(false);
+    setNewExName("");
+  } }, /* @__PURE__ */ React.createElement(X, { size: 18, style: { color: C.textFaint } }))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5" }, CATEGORIES.map((c) => /* @__PURE__ */ React.createElement(Chip, { key: c, active: c === newExCategory, onClick: () => setNewExCategory(c) }, c))))), !managing && /* @__PURE__ */ React.createElement("div", { className: "mt-5 flex gap-2.5 sticky bottom-0 pb-1" }, /* @__PURE__ */ React.createElement(Button, { variant: "secondary", onClick: onCancel, className: "flex-1" }, "Cancel"), /* @__PURE__ */ React.createElement(Button, { onClick: onSave, style: { flexGrow: 2 } }, isEditing ? "Update session" : "Save session")));
+}
+function Field({ label, value, onChange }) {
+  return /* @__PURE__ */ React.createElement("div", { className: "rounded-lg px-2 py-1.5", style: { background: C.surfaceAlt, border: `1px solid ${C.border}` } }, /* @__PURE__ */ React.createElement("div", { className: "text-xs uppercase mb-0.5", style: { color: C.textFaint, letterSpacing: "0.04em", fontSize: 10 } }, label), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      type: "number",
+      inputMode: "decimal",
+      value,
+      onChange: (ev) => onChange(ev.target.value),
+      placeholder: "\u2014",
+      className: "il-num w-full bg-transparent outline-none text-sm font-medium",
+      style: { color: C.text }
+    }
+  ));
+}
+function ProgressView({ data, exById, progressExId, setProgressExId, maxByExercise }) {
+  const points = useMemo(() => {
+    const pts = [];
+    [...data.sessions].sort((a, b) => a.date < b.date ? -1 : 1).forEach((s) => {
+      const entry = s.entries.find((en) => en.exerciseId === progressExId && en.weight != null);
+      if (entry) pts.push({ date: s.date, label: fmtShort(s.date), weight: entry.weight, reps: entry.reps, sets: entry.sets });
+    });
+    return pts;
+  }, [data, progressExId]);
+  const exercisesWithData = data.exercises.filter((x) => data.sessions.some((s) => s.entries.some((en) => en.exerciseId === x.id && en.weight != null)));
+  const categoriesWithData = CATEGORIES.filter((c) => exercisesWithData.some((x) => (x.category || "Other") === c));
+  const current = points[points.length - 1];
+  const first = points[0];
+  const pr = maxByExercise[progressExId];
+  const delta = current && first ? current.weight - first.weight : 0;
+  if (exercisesWithData.length === 0) {
+    return /* @__PURE__ */ React.createElement("div", { className: "il-slide pt-1" }, /* @__PURE__ */ React.createElement("div", { className: "text-lg il-display font-semibold mb-3" }, "Progress"), /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-center" }, /* @__PURE__ */ React.createElement("div", { className: "text-sm", style: { color: C.textMuted } }, "Log a session with a weight and your progress will show up here.")));
+  }
+  return /* @__PURE__ */ React.createElement("div", { className: "il-slide pt-1" }, /* @__PURE__ */ React.createElement("div", { className: "text-lg il-display font-semibold mb-3" }, "Progress"), /* @__PURE__ */ React.createElement("div", { className: "relative mb-4" }, /* @__PURE__ */ React.createElement(
+    "select",
+    {
+      value: progressExId,
+      onChange: (ev) => setProgressExId(ev.target.value),
+      className: "w-full rounded-xl pl-4 pr-9 py-3 text-sm il-body outline-none appearance-none",
+      style: { background: C.surface, border: `1px solid ${C.border}`, color: C.text }
+    },
+    categoriesWithData.map((c) => /* @__PURE__ */ React.createElement("optgroup", { key: c, label: c }, exercisesWithData.filter((x) => (x.category || "Other") === c).map((x) => /* @__PURE__ */ React.createElement("option", { key: x.id, value: x.id }, x.name))))
+  ), /* @__PURE__ */ React.createElement("div", { className: "absolute right-3.5 top-1/2 pointer-events-none", style: { transform: "translateY(-50%) rotate(90deg)" } }, /* @__PURE__ */ React.createElement(ChevronRight, { size: 14, style: { color: C.textFaint } }))), points.length === 0 ? /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-center" }, /* @__PURE__ */ React.createElement("div", { className: "text-sm", style: { color: C.textMuted } }, "No logged weight yet for this lift. Log a session to start the chart.")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2.5 mb-4" }, /* @__PURE__ */ React.createElement(StatTile, { label: "All-time PR", value: pr ? pr.weight : "\u2014", sub: pr ? fmtShort(pr.date) : "" }), /* @__PURE__ */ React.createElement(StatTile, { label: "Latest", value: current ? current.weight : "\u2014", sub: current ? fmtShort(current.date) : "" }), /* @__PURE__ */ React.createElement(StatTile, { label: "Gained", value: `${delta >= 0 ? "+" : ""}${delta}`, sub: `since ${first ? fmtShort(first.date) : ""}`, accent: delta > 0 })), /* @__PURE__ */ React.createElement(Card, { className: "p-3 mb-4" }, /* @__PURE__ */ React.createElement(ProgressChart, { points, color: C.accent }), /* @__PURE__ */ React.createElement("div", { className: "flex justify-between mt-1 px-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: C.textFaint } }, fmtShort(points[0].date)), /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: C.textFaint } }, fmtShort(points[points.length - 1].date)))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-1.5" }, [...points].reverse().map((p, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "flex items-center justify-between px-1 py-1.5 text-sm", style: { borderBottom: i < points.length - 1 ? `1px solid ${C.borderSoft}` : "none" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.textMuted } }, fmtFull(p.date)), /* @__PURE__ */ React.createElement("span", { className: "il-num font-medium", style: { color: C.text } }, p.weight, " ", exById[progressExId]?.unit, p.reps ? ` \xB7 ${p.reps}\xD7${p.sets || "?"}` : ""))))));
+}
+function StatTile({ label, value, sub, accent }) {
+  return /* @__PURE__ */ React.createElement(Card, { className: "p-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs uppercase", style: { color: C.textFaint, letterSpacing: "0.04em", fontSize: 10 } }, label), /* @__PURE__ */ React.createElement("div", { className: "il-num il-display text-xl font-semibold mt-1", style: { color: accent ? C.success : C.text } }, value), /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: C.textFaint, fontSize: 11 } }, sub));
+}
+function ManageSplitsView({ dayTypes, sessions, onBack, onRename, onAdd, onRemove }) {
+  const [editingId, setEditingId] = useState(null);
+  const [editValue, setEditValue] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const startEdit = (dt) => {
+    setEditingId(dt.id);
+    setEditValue(dt.name);
+    setConfirmDeleteId(null);
+  };
+  const saveEdit = () => {
+    if (editValue.trim()) onRename(editingId, editValue.trim());
+    setEditingId(null);
+  };
+  const submitAdd = () => {
+    if (!newName.trim()) return;
+    onAdd(newName.trim());
+    setNewName("");
+    setAdding(false);
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "il-slide pt-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-4" }, /* @__PURE__ */ React.createElement("button", { onClick: onBack }, /* @__PURE__ */ React.createElement(ChevronLeft, { size: 20, style: { color: C.textMuted } })), /* @__PURE__ */ React.createElement("div", { className: "il-display text-lg font-semibold flex-1" }, "Manage Splits")), dayTypes.length === 0 ? /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-center mb-4" }, /* @__PURE__ */ React.createElement("div", { className: "text-sm", style: { color: C.textMuted } }, "No splits yet. Add one below to get started.")) : /* @__PURE__ */ React.createElement(Card, { className: "mb-4" }, dayTypes.map((dt, i) => {
+    const usageCount = sessions.filter((s) => s.dayTypeId === dt.id).length;
+    return /* @__PURE__ */ React.createElement("div", { key: dt.id, className: "px-4 py-3", style: i > 0 ? { borderTop: `1px solid ${C.borderSoft}` } : void 0 }, editingId === dt.id ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        autoFocus: true,
+        value: editValue,
+        onChange: (ev) => setEditValue(ev.target.value),
+        onKeyDown: (ev) => ev.key === "Enter" && saveEdit(),
+        className: "flex-1 rounded-lg px-2.5 py-1.5 text-sm outline-none",
+        style: { background: C.surfaceAlt, border: `1px solid ${C.border}`, color: C.text }
+      }
+    ), /* @__PURE__ */ React.createElement("button", { onClick: saveEdit }, /* @__PURE__ */ React.createElement(Check, { size: 16, style: { color: C.success } })), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditingId(null) }, /* @__PURE__ */ React.createElement(X, { size: 16, style: { color: C.textFaint } }))) : confirmDeleteId === dt.id ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: C.textMuted } }, 'Delete "', dt.name, '"?', usageCount > 0 ? ` ${usageCount} past session${usageCount > 1 ? "s" : ""} stay in History.` : ""), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 shrink-0" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDeleteId(null), className: "text-xs underline", style: { color: C.textFaint } }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      onRemove(dt.id);
+      setConfirmDeleteId(null);
+    }, className: "text-xs font-semibold underline", style: { color: C.danger } }, "Delete"))) : /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-sm font-medium", style: { color: C.text } }, dt.name), /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: C.textFaint } }, dt.exerciseIds.length, " exercise", dt.exerciseIds.length === 1 ? "" : "s")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, /* @__PURE__ */ React.createElement("button", { onClick: () => startEdit(dt), "aria-label": "Rename" }, /* @__PURE__ */ React.createElement(Pencil, { size: 15, style: { color: C.textFaint } })), /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDeleteId(dt.id), "aria-label": "Delete" }, /* @__PURE__ */ React.createElement(Trash2, { size: 15, style: { color: C.danger } })))));
+  })), !adding ? /* @__PURE__ */ React.createElement(Button, { variant: "secondary", className: "w-full", onClick: () => setAdding(true) }, /* @__PURE__ */ React.createElement(Plus, { size: 15 }), " Add split") : /* @__PURE__ */ React.createElement(Card, { className: "p-3 flex items-center gap-2" }, /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      autoFocus: true,
+      value: newName,
+      onChange: (ev) => setNewName(ev.target.value),
+      onKeyDown: (ev) => ev.key === "Enter" && submitAdd(),
+      placeholder: "Split name",
+      className: "flex-1 bg-transparent outline-none text-sm il-body",
+      style: { color: C.text }
+    }
+  ), /* @__PURE__ */ React.createElement("button", { onClick: submitAdd }, /* @__PURE__ */ React.createElement(Check, { size: 18, style: { color: C.success } })), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    setAdding(false);
+    setNewName("");
+  } }, /* @__PURE__ */ React.createElement(X, { size: 18, style: { color: C.textFaint } }))));
+}
+function ManageExercisesView({ exercises, dayTypes, sessions, onBack, onRename, onAdd, onRemove }) {
+  const [editingId, setEditingId] = useState(null);
+  const [editValue, setEditValue] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] = useState("Other");
+  const [newSplitIds, setNewSplitIds] = useState([]);
+  const grouped = CATEGORIES.map((c) => ({ category: c, items: exercises.filter((e2) => (e2.category || "Other") === c) })).filter((g) => g.items.length > 0);
+  const startEdit = (ex) => {
+    setEditingId(ex.id);
+    setEditValue(ex.name);
+    setConfirmDeleteId(null);
+  };
+  const saveEdit = () => {
+    if (editValue.trim()) onRename(editingId, editValue.trim());
+    setEditingId(null);
+  };
+  const toggleSplit = (id) => setNewSplitIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  const submitAdd = () => {
+    if (!newName.trim()) return;
+    onAdd(newName.trim(), newCategory, newSplitIds);
+    setNewName("");
+    setNewCategory("Other");
+    setNewSplitIds([]);
+    setAdding(false);
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "il-slide pt-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-4" }, /* @__PURE__ */ React.createElement("button", { onClick: onBack }, /* @__PURE__ */ React.createElement(ChevronLeft, { size: 20, style: { color: C.textMuted } })), /* @__PURE__ */ React.createElement("div", { className: "il-display text-lg font-semibold flex-1" }, "Manage Exercises")), grouped.map((g) => /* @__PURE__ */ React.createElement("div", { key: g.category, className: "mb-4" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs font-semibold uppercase mb-2 px-1", style: { color: C.textFaint, letterSpacing: "0.06em" } }, g.category), /* @__PURE__ */ React.createElement(Card, null, g.items.map((ex, i) => {
+    const loggedCount = sessions.filter((s) => s.entries.some((en) => en.exerciseId === ex.id)).length;
+    return /* @__PURE__ */ React.createElement("div", { key: ex.id, className: "px-4 py-3", style: i > 0 ? { borderTop: `1px solid ${C.borderSoft}` } : void 0 }, editingId === ex.id ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(
+      "input",
+      {
+        autoFocus: true,
+        value: editValue,
+        onChange: (ev) => setEditValue(ev.target.value),
+        onKeyDown: (ev) => ev.key === "Enter" && saveEdit(),
+        className: "flex-1 rounded-lg px-2.5 py-1.5 text-sm outline-none",
+        style: { background: C.surfaceAlt, border: `1px solid ${C.border}`, color: C.text }
+      }
+    ), /* @__PURE__ */ React.createElement("button", { onClick: saveEdit }, /* @__PURE__ */ React.createElement(Check, { size: 16, style: { color: C.success } })), /* @__PURE__ */ React.createElement("button", { onClick: () => setEditingId(null) }, /* @__PURE__ */ React.createElement(X, { size: 16, style: { color: C.textFaint } }))) : confirmDeleteId === ex.id ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs", style: { color: C.textMuted } }, 'Delete "', ex.name, '"?', loggedCount > 0 ? ` ${loggedCount} past log${loggedCount > 1 ? "s" : ""} stay in History.` : ""), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 shrink-0" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDeleteId(null), className: "text-xs underline", style: { color: C.textFaint } }, "Cancel"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+      onRemove(ex.id);
+      setConfirmDeleteId(null);
+    }, className: "text-xs font-semibold underline", style: { color: C.danger } }, "Delete"))) : /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-sm font-medium", style: { color: C.text } }, ex.name), loggedCount > 0 && /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: C.textFaint } }, "logged ", loggedCount, "\xD7")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, /* @__PURE__ */ React.createElement("button", { onClick: () => startEdit(ex), "aria-label": "Rename" }, /* @__PURE__ */ React.createElement(Pencil, { size: 15, style: { color: C.textFaint } })), /* @__PURE__ */ React.createElement("button", { onClick: () => setConfirmDeleteId(ex.id), "aria-label": "Delete" }, /* @__PURE__ */ React.createElement(Trash2, { size: 15, style: { color: C.danger } })))));
+  })))), !adding ? /* @__PURE__ */ React.createElement(Button, { variant: "secondary", className: "w-full", onClick: () => setAdding(true) }, /* @__PURE__ */ React.createElement(Plus, { size: 15 }), " Add exercise") : /* @__PURE__ */ React.createElement(Card, { className: "p-3.5" }, /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      autoFocus: true,
+      value: newName,
+      onChange: (ev) => setNewName(ev.target.value),
+      placeholder: "Exercise name",
+      className: "w-full bg-transparent outline-none text-sm il-body mb-3",
+      style: { color: C.text }
+    }
+  ), /* @__PURE__ */ React.createElement("div", { className: "text-xs mb-2", style: { color: C.textFaint } }, "Category"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5 mb-3" }, CATEGORIES.map((c) => /* @__PURE__ */ React.createElement(Chip, { key: c, active: c === newCategory, onClick: () => setNewCategory(c) }, c))), dayTypes.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "text-xs mb-2", style: { color: C.textFaint } }, "Add to splits (optional)"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5 mb-3" }, dayTypes.map((dt) => /* @__PURE__ */ React.createElement(Chip, { key: dt.id, active: newSplitIds.includes(dt.id), onClick: () => toggleSplit(dt.id) }, dt.name)))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(Button, { variant: "secondary", className: "flex-1", onClick: () => {
+    setAdding(false);
+    setNewName("");
+    setNewSplitIds([]);
+  } }, "Cancel"), /* @__PURE__ */ React.createElement(Button, { className: "flex-1", onClick: submitAdd }, "Add"))));
+}
+function HistoryView({ sessions, dayTypeById, exById, expandedSessionId, setExpandedSessionId, confirmDeleteId, setConfirmDeleteId, onEdit, onDelete }) {
+  if (sessions.length === 0) {
+    return /* @__PURE__ */ React.createElement(Card, { className: "p-6 text-center mt-4" }, /* @__PURE__ */ React.createElement("div", { className: "text-sm", style: { color: C.textMuted } }, "No sessions logged yet. Once you log a workout, it'll show up here."));
+  }
+  return /* @__PURE__ */ React.createElement("div", { className: "il-slide pt-1" }, /* @__PURE__ */ React.createElement("div", { className: "text-lg il-display font-semibold mb-3" }, "History"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, sessions.map((s) => {
+    const expanded = expandedSessionId === s.id;
+    return /* @__PURE__ */ React.createElement(Card, { key: s.id, className: "p-0 overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: "p-3.5 flex items-center justify-between cursor-pointer", onClick: () => setExpandedSessionId(expanded ? null : s.id) }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-sm font-medium", style: { color: C.text } }, dayTypeById[s.dayTypeId]?.name || "Deleted split"), /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: C.textMuted } }, fmtFull(s.date), " \xB7 ", s.entries.length, " exercise", s.entries.length === 1 ? "" : "s", " logged")), /* @__PURE__ */ React.createElement(ChevronRight, { size: 16, style: { color: C.textFaint, transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" } })), expanded && /* @__PURE__ */ React.createElement("div", { className: "px-3.5 pb-3.5", style: { borderTop: `1px solid ${C.borderSoft}` } }, s.entries.map((en, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "flex items-center justify-between py-1.5 text-sm" }, /* @__PURE__ */ React.createElement("span", { style: { color: C.text } }, exById[en.exerciseId]?.name || "Deleted exercise"), /* @__PURE__ */ React.createElement("span", { className: "il-num", style: { color: C.textMuted } }, en.weight != null ? `${en.weight} ${exById[en.exerciseId]?.unit || "lbs"}` : "\u2014", en.reps ? ` \xB7 ${en.reps}\xD7${en.sets || "?"}` : ""))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 mt-3" }, /* @__PURE__ */ React.createElement(Button, { variant: "secondary", className: "flex-1", onClick: () => onEdit(s) }, /* @__PURE__ */ React.createElement(Pencil, { size: 13 }), " Edit"), confirmDeleteId === s.id ? /* @__PURE__ */ React.createElement(Button, { variant: "danger", className: "flex-1", onClick: () => onDelete(s.id) }, "Confirm delete") : /* @__PURE__ */ React.createElement(Button, { variant: "danger", className: "flex-1", onClick: () => setConfirmDeleteId(s.id) }, /* @__PURE__ */ React.createElement(Trash2, { size: 13 }), " Delete"))));
+  })));
+}
+function SettingsModal({ username, profile, onUpdateProfile, settings, onUpdate, onClose, confirmReset, setConfirmReset, onReset, onLogOut, onManageSplits, onManageExercises }) {
+  const [name, setName] = useState(profile?.name || "");
+  return /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 z-40 flex items-end", style: { background: "rgba(0,0,0,0.5)" }, onClick: onClose }, /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-md mx-auto il-pop", onClick: (ev) => ev.stopPropagation() }, /* @__PURE__ */ React.createElement(Card, { style: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, background: C.surface }, className: "p-5" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-4" }, /* @__PURE__ */ React.createElement("span", { className: "il-display text-lg font-semibold" }, "Settings"), /* @__PURE__ */ React.createElement("button", { onClick: onClose }, /* @__PURE__ */ React.createElement(X, { size: 20, style: { color: C.textMuted } }))), /* @__PURE__ */ React.createElement("div", { className: "text-xs mb-4", style: { color: C.textFaint } }, "Signed in as ", /* @__PURE__ */ React.createElement("span", { style: { color: C.textMuted, fontWeight: 600 } }, username)), /* @__PURE__ */ React.createElement("div", { className: "mb-1" }, /* @__PURE__ */ React.createElement("div", { className: "text-sm font-medium mb-1.5", style: { color: C.text } }, "Display name"), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      value: name,
+      onChange: (ev) => setName(ev.target.value),
+      onBlur: () => name.trim() && onUpdateProfile({ name: name.trim() }),
+      className: "flex-1 rounded-lg px-3 py-2 text-sm il-body outline-none",
+      style: { background: C.surfaceAlt, border: `1px solid ${C.border}`, color: C.text }
+    }
+  ))), /* @__PURE__ */ React.createElement("div", { className: "my-4", style: { borderTop: `1px solid ${C.borderSoft}` } }), /* @__PURE__ */ React.createElement(
+    Stepper,
+    {
+      label: "Weekly target",
+      sub: "Sessions per week you're aiming for",
+      value: settings.weeklyTarget,
+      onChange: (v) => onUpdate({ weeklyTarget: Math.max(1, Math.min(7, v)) })
+    }
+  ), /* @__PURE__ */ React.createElement(
+    Stepper,
+    {
+      label: "Overdue after",
+      sub: "Days without a session before flagging overdue",
+      value: settings.reminderGapDays,
+      onChange: (v) => onUpdate({ reminderGapDays: Math.max(1, Math.min(14, v)) }),
+      suffix: "days"
+    }
+  ), /* @__PURE__ */ React.createElement("div", { className: "my-4", style: { borderTop: `1px solid ${C.borderSoft}` } }), /* @__PURE__ */ React.createElement("button", { onClick: onManageSplits, className: "w-full flex items-center justify-between py-2.5" }, /* @__PURE__ */ React.createElement("span", { className: "text-sm font-medium", style: { color: C.text } }, "Manage splits"), /* @__PURE__ */ React.createElement(ChevronRight, { size: 16, style: { color: C.textFaint } })), /* @__PURE__ */ React.createElement("button", { onClick: onManageExercises, className: "w-full flex items-center justify-between py-2.5" }, /* @__PURE__ */ React.createElement("span", { className: "text-sm font-medium", style: { color: C.text } }, "Manage exercises"), /* @__PURE__ */ React.createElement(ChevronRight, { size: 16, style: { color: C.textFaint } })), /* @__PURE__ */ React.createElement("div", { className: "my-4", style: { borderTop: `1px solid ${C.borderSoft}` } }), /* @__PURE__ */ React.createElement(Button, { variant: "secondary", className: "w-full mb-3", onClick: onLogOut }, "Log out"), !confirmReset ? /* @__PURE__ */ React.createElement(Button, { variant: "danger", className: "w-full", onClick: () => setConfirmReset(true) }, /* @__PURE__ */ React.createElement(RotateCcw, { size: 14 }), " Reset to sample data") : /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs text-center", style: { color: C.textMuted } }, "This replaces everything you've logged. Sure?"), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement(Button, { variant: "secondary", className: "flex-1", onClick: () => setConfirmReset(false) }, "Cancel"), /* @__PURE__ */ React.createElement(Button, { variant: "danger", className: "flex-1", onClick: onReset }, "Yes, reset"))))));
+}
+function Stepper({ label, sub, value, onChange, suffix }) {
+  return /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between py-2.5" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-sm font-medium", style: { color: C.text } }, label), /* @__PURE__ */ React.createElement("div", { className: "text-xs mt-0.5", style: { color: C.textMuted } }, sub)), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3" }, /* @__PURE__ */ React.createElement("button", { onClick: () => onChange(value - 1), className: "w-7 h-7 rounded-full flex items-center justify-center", style: { background: C.surfaceAlt, border: `1px solid ${C.border}` } }, "\u2212"), /* @__PURE__ */ React.createElement("span", { className: "il-num text-sm font-semibold w-10 text-center" }, value, suffix ? ` ${suffix}` : ""), /* @__PURE__ */ React.createElement("button", { onClick: () => onChange(value + 1), className: "w-7 h-7 rounded-full flex items-center justify-center", style: { background: C.surfaceAlt, border: `1px solid ${C.border}` } }, "+")));
+}
+function NavButton({ icon: Icon2, label, active, onClick, accent }) {
+  return /* @__PURE__ */ React.createElement("button", { onClick, className: "flex-1 flex flex-col items-center gap-1 py-2.5" }, /* @__PURE__ */ React.createElement(
+    "div",
+    {
+      className: "rounded-full flex items-center justify-center transition-colors",
+      style: accent ? { background: C.accent, width: 34, height: 34 } : { width: 34, height: 34 }
+    },
+    /* @__PURE__ */ React.createElement(Icon2, { size: accent ? 16 : 18, style: { color: accent ? C.accentOn : active ? C.accent : C.textFaint } })
+  ), /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium", style: { color: active && !accent ? C.accent : C.textFaint, fontSize: 10 } }, label));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(GymSess, null));
+</script>
+</body>
+</html>
