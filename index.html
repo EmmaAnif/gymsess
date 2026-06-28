@@ -128,98 +128,113 @@ input[type="number"] { -moz-appearance: textfield; }
 `;
 const CATEGORIES = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core", "Other"];
 const EXERCISES = [
-  { id: "ex_bench", name: "Bench Press", unit: "lbs", category: "Chest" },
+  { id: "ex_bench_press", name: "Bench Press", unit: "lbs", category: "Chest" },
+  { id: "ex_incline_bench", name: "Incline Bench Press", unit: "lbs", category: "Chest" },
+  { id: "ex_dumbbell_fly", name: "Dumbbell Fly", unit: "lbs ea", category: "Chest" },
+  { id: "ex_chest_press_machine", name: "Chest Press (Machine)", unit: "lbs", category: "Chest" },
+  { id: "ex_cable_fly", name: "Cable Fly", unit: "lbs", category: "Chest" },
+  { id: "ex_deadlift", name: "Deadlift", unit: "lbs", category: "Back" },
+  { id: "ex_pull_up", name: "Pull-Up", unit: "lbs", category: "Back" },
+  { id: "ex_bent_over_row", name: "Bent Over Row", unit: "lbs", category: "Back" },
+  { id: "ex_lat_pulldown", name: "Lat Pulldown", unit: "lbs", category: "Back" },
+  { id: "ex_seated_cable_row", name: "Seated Cable Row", unit: "lbs", category: "Back" },
+  { id: "ex_overhead_press", name: "Overhead Press", unit: "lbs", category: "Shoulders" },
+  { id: "ex_db_shoulder_press", name: "Dumbbell Shoulder Press", unit: "lbs ea", category: "Shoulders" },
+  { id: "ex_lateral_raise", name: "Lateral Raise", unit: "lbs ea", category: "Shoulders" },
+  { id: "ex_front_raise", name: "Front Raise", unit: "lbs ea", category: "Shoulders" },
+  { id: "ex_face_pull", name: "Face Pull", unit: "lbs", category: "Shoulders" },
+  { id: "ex_bicep_curl_barbell", name: "Bicep Curl (Barbell)", unit: "lbs", category: "Arms" },
+  { id: "ex_bicep_curl_dumbbell", name: "Bicep Curl (Dumbbell)", unit: "lbs ea", category: "Arms" },
+  { id: "ex_hammer_curl", name: "Hammer Curl", unit: "lbs ea", category: "Arms" },
+  { id: "ex_tricep_pushdown", name: "Tricep Pushdown", unit: "lbs", category: "Arms" },
+  { id: "ex_skull_crusher", name: "Skull Crusher", unit: "lbs", category: "Arms" },
   { id: "ex_squat", name: "Squat", unit: "lbs", category: "Legs" },
-  { id: "ex_deadlift", name: "Deadlift", unit: "lbs", category: "Legs" },
-  { id: "ex_legpress", name: "Leg Press", unit: "lbs", category: "Legs" },
-  { id: "ex_latpulldown", name: "Lat Pull Down (Cable)", unit: "lbs", category: "Back" },
-  { id: "ex_latpullback", name: "Lat Pull Back (Machine)", unit: "lbs", category: "Back" },
-  { id: "ex_tricepcurls", name: "Tricep Curls (Cable)", unit: "lbs", category: "Arms" },
-  { id: "ex_dbflies", name: "Dumbbell Flies", unit: "lbs", category: "Chest" },
-  { id: "ex_peccurls", name: "Pec Curls", unit: "lbs", category: "Chest" },
-  { id: "ex_barbellraise", name: "Barbell Raise (Shoulders)", unit: "lbs", category: "Shoulders" },
-  { id: "ex_bicep_plate", name: "Bicep Curls (Plate)", unit: "lbs", category: "Arms" },
-  { id: "ex_bicep_dumbbell", name: "Bicep Curls (Dumbbell)", unit: "lbs ea", category: "Arms" },
-  { id: "ex_bicep_machine", name: "Bicep Curls (Machine)", unit: "lbs", category: "Arms" },
-  { id: "ex_planks", name: "Planks", unit: "sec", category: "Core" },
-  { id: "ex_goodmornings", name: "Good Mornings", unit: "lbs", category: "Legs" },
-  { id: "ex_lowerback", name: "Lower Back Extension", unit: "lbs", category: "Core" },
-  { id: "ex_absmachine", name: "Abs Machine", unit: "lbs", category: "Core" }
+  { id: "ex_leg_press", name: "Leg Press", unit: "lbs", category: "Legs" },
+  { id: "ex_romanian_deadlift", name: "Romanian Deadlift", unit: "lbs", category: "Legs" },
+  { id: "ex_leg_extension", name: "Leg Extension", unit: "lbs", category: "Legs" },
+  { id: "ex_leg_curl", name: "Leg Curl", unit: "lbs", category: "Legs" },
+  { id: "ex_calf_raise", name: "Calf Raise", unit: "lbs", category: "Legs" },
+  { id: "ex_plank", name: "Plank", unit: "sec", category: "Core" },
+  { id: "ex_crunch", name: "Crunch", unit: "reps", category: "Core" },
+  { id: "ex_hanging_leg_raise", name: "Hanging Leg Raise", unit: "reps", category: "Core" },
+  { id: "ex_cable_crunch", name: "Cable Crunch", unit: "lbs", category: "Core" }
 ];
 const DAY_TYPES = [
-  { id: "upper1", name: "Upper Body I", exerciseIds: ["ex_dbflies", "ex_latpulldown", "ex_tricepcurls", "ex_latpullback", "ex_peccurls", "ex_bench"] },
-  { id: "upper2", name: "Upper Body II", exerciseIds: ["ex_bench", "ex_barbellraise", "ex_bicep_plate"] },
-  { id: "lower", name: "Lower Body + S", exerciseIds: ["ex_legpress", "ex_barbellraise", "ex_squat", "ex_deadlift"] },
-  { id: "core", name: "Core + B2", exerciseIds: ["ex_planks", "ex_goodmornings", "ex_lowerback", "ex_absmachine", "ex_bicep_plate", "ex_bench"] },
-  { id: "extra", name: "Extra Day", exerciseIds: ["ex_bicep_dumbbell", "ex_barbellraise", "ex_bench", "ex_bicep_machine"] }
+  { id: "push", name: "Push", exerciseIds: ["ex_bench_press", "ex_incline_bench", "ex_overhead_press", "ex_lateral_raise", "ex_tricep_pushdown", "ex_skull_crusher"] },
+  { id: "pull", name: "Pull", exerciseIds: ["ex_deadlift", "ex_bent_over_row", "ex_lat_pulldown", "ex_seated_cable_row", "ex_bicep_curl_barbell", "ex_hammer_curl"] },
+  { id: "legs", name: "Legs", exerciseIds: ["ex_squat", "ex_leg_press", "ex_romanian_deadlift", "ex_leg_extension", "ex_leg_curl", "ex_calf_raise"] },
+  { id: "upper", name: "Upper Body", exerciseIds: ["ex_bench_press", "ex_bent_over_row", "ex_overhead_press", "ex_lat_pulldown", "ex_bicep_curl_barbell", "ex_tricep_pushdown"] },
+  { id: "lower", name: "Lower Body", exerciseIds: ["ex_squat", "ex_leg_press", "ex_romanian_deadlift", "ex_leg_curl", "ex_calf_raise"] }
 ];
 const e = (exerciseId, weight, reps, sets, completed) => ({ exerciseId, weight, reps, sets, completed });
 const SEED_SESSIONS = [
-  { id: "s1", date: "2025-11-03", dayTypeId: "upper1", entries: [
-    e("ex_dbflies", 20, null, null, false),
-    e("ex_latpulldown", 100, null, null, false),
-    e("ex_tricepcurls", 40, null, null, false),
-    e("ex_latpullback", 130, null, null, false),
-    e("ex_peccurls", null, null, null, false),
-    e("ex_bench", 135, null, null, false)
+  { id: "s1", date: "2025-11-03", dayTypeId: "push", entries: [
+    e("ex_bench_press", 135, 8, 3, false),
+    e("ex_incline_bench", 95, 10, 3, false),
+    e("ex_overhead_press", 65, 10, 3, false),
+    e("ex_lateral_raise", 15, 12, 3, false),
+    e("ex_tricep_pushdown", 40, 12, 3, false)
   ] },
-  { id: "s2", date: "2025-11-05", dayTypeId: "lower", entries: [
-    e("ex_legpress", 180, null, null, false),
-    e("ex_squat", 155, null, null, true),
-    e("ex_deadlift", 225, null, null, true)
+  { id: "s2", date: "2025-11-05", dayTypeId: "pull", entries: [
+    e("ex_deadlift", 185, 5, 3, false),
+    e("ex_bent_over_row", 115, 8, 3, false),
+    e("ex_lat_pulldown", 100, 10, 3, false),
+    e("ex_bicep_curl_barbell", 55, 10, 3, false)
   ] },
-  { id: "s3", date: "2025-11-07", dayTypeId: "upper2", entries: [
-    e("ex_bench", 135, null, null, false),
-    e("ex_barbellraise", 45, null, null, false),
-    e("ex_bicep_plate", 45, null, null, false)
+  { id: "s3", date: "2025-11-07", dayTypeId: "legs", entries: [
+    e("ex_squat", 155, 5, 3, false),
+    e("ex_leg_press", 180, 10, 3, false),
+    e("ex_leg_extension", 70, 12, 3, false),
+    e("ex_leg_curl", 60, 12, 3, false)
   ] },
-  { id: "s4", date: "2026-02-02", dayTypeId: "upper1", entries: [
-    e("ex_dbflies", 25, 10, 4, false),
-    e("ex_latpulldown", 130, 10, 4, false),
-    e("ex_tricepcurls", 50, 10, 4, false),
-    e("ex_latpullback", 135, 10, 4, false),
-    e("ex_bench", 185, 8, 3, true)
+  { id: "s4", date: "2026-02-02", dayTypeId: "push", entries: [
+    e("ex_bench_press", 155, 8, 3, false),
+    e("ex_incline_bench", 115, 10, 3, false),
+    e("ex_overhead_press", 75, 10, 3, false),
+    e("ex_lateral_raise", 20, 12, 3, false),
+    e("ex_tricep_pushdown", 50, 12, 3, false)
   ] },
-  { id: "s5", date: "2026-02-04", dayTypeId: "lower", entries: [
-    e("ex_legpress", 270, 5, 3, false),
-    e("ex_barbellraise", 45, 10, 3, false),
-    e("ex_squat", 225, 5, 3, false),
-    e("ex_deadlift", 225, 5, 3, false)
+  { id: "s5", date: "2026-02-04", dayTypeId: "pull", entries: [
+    e("ex_deadlift", 225, 5, 3, false),
+    e("ex_bent_over_row", 135, 8, 3, false),
+    e("ex_lat_pulldown", 120, 10, 3, false),
+    e("ex_bicep_curl_barbell", 65, 10, 3, false),
+    e("ex_hammer_curl", 30, 12, 3, false)
   ] },
-  { id: "s6", date: "2026-02-06", dayTypeId: "core", entries: [
-    e("ex_planks", null, null, null, false),
-    e("ex_goodmornings", 25, null, null, false),
-    e("ex_lowerback", null, null, null, true),
-    e("ex_absmachine", 130, null, null, true),
-    e("ex_bicep_plate", 60, null, null, true),
-    e("ex_bench", 185, 5, 3, true)
+  { id: "s6", date: "2026-02-06", dayTypeId: "legs", entries: [
+    e("ex_squat", 185, 5, 3, false),
+    e("ex_leg_press", 270, 10, 3, false),
+    e("ex_romanian_deadlift", 135, 10, 3, false),
+    e("ex_leg_extension", 90, 12, 3, false),
+    e("ex_calf_raise", 100, 15, 3, false)
   ] },
-  { id: "s7", date: "2026-02-08", dayTypeId: "extra", entries: [
-    e("ex_bicep_dumbbell", 25, null, null, false),
-    e("ex_barbellraise", 45, 10, 3, false),
-    e("ex_bench", 185, 5, 3, false),
-    e("ex_bicep_machine", 55, null, null, false)
+  { id: "s7", date: "2026-02-08", dayTypeId: "push", entries: [
+    e("ex_bench_press", 160, 8, 3, false),
+    e("ex_incline_bench", 120, 8, 3, false),
+    e("ex_overhead_press", 80, 8, 3, false),
+    e("ex_lateral_raise", 20, 12, 3, false),
+    e("ex_tricep_pushdown", 55, 12, 3, false)
   ] },
-  { id: "s8", date: "2026-03-02", dayTypeId: "upper1", entries: [
-    e("ex_dbflies", 25, 10, 4, false),
-    e("ex_latpullback", 135, 10, 4, false),
-    e("ex_bench", 185, 8, 3, true),
-    e("ex_tricepcurls", 50, 10, 4, true),
-    e("ex_latpulldown", 130, 10, 4, true)
+  { id: "s8", date: "2026-03-02", dayTypeId: "pull", entries: [
+    e("ex_deadlift", 245, 5, 3, false),
+    e("ex_bent_over_row", 145, 8, 3, false),
+    e("ex_lat_pulldown", 130, 10, 3, false),
+    e("ex_seated_cable_row", 110, 10, 3, false),
+    e("ex_bicep_curl_barbell", 70, 10, 3, false)
   ] },
-  { id: "s9", date: "2026-03-04", dayTypeId: "lower", entries: [
-    e("ex_legpress", 270, 5, 3, false),
-    e("ex_barbellraise", 45, 10, 3, false),
-    e("ex_squat", 225, 5, 3, false),
-    e("ex_deadlift", 225, 5, 3, false)
+  { id: "s9", date: "2026-03-04", dayTypeId: "legs", entries: [
+    e("ex_squat", 205, 5, 3, false),
+    e("ex_leg_press", 310, 10, 3, false),
+    e("ex_romanian_deadlift", 155, 10, 3, false),
+    e("ex_leg_curl", 80, 12, 3, false),
+    e("ex_calf_raise", 120, 15, 3, false)
   ] },
-  { id: "s10", date: "2026-03-06", dayTypeId: "core", entries: [
-    e("ex_planks", null, null, null, false),
-    e("ex_bench", 185, 5, 3, false),
-    e("ex_goodmornings", 35, null, null, false),
-    e("ex_lowerback", 45, null, null, false),
-    e("ex_absmachine", 150, null, null, false),
-    e("ex_bicep_plate", 70, null, null, false)
+  { id: "s10", date: "2026-03-06", dayTypeId: "push", entries: [
+    e("ex_bench_press", 165, 8, 3, false),
+    e("ex_incline_bench", 125, 8, 3, false),
+    e("ex_overhead_press", 85, 8, 3, false),
+    e("ex_dumbbell_fly", 30, 12, 3, false),
+    e("ex_tricep_pushdown", 60, 12, 3, false)
   ] }
 ];
 const makeSeedData = (displayName) => ({
@@ -600,7 +615,7 @@ function GymSess() {
   const [newExCategory, setNewExCategory] = useState("Other");
   const [celebration, setCelebration] = useState(null);
   const celebrationTimer = useRef(null);
-  const [progressExId, setProgressExId] = useState("ex_bench");
+  const [progressExId, setProgressExId] = useState("ex_bench_press");
   const [expandedSessionId, setExpandedSessionId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
